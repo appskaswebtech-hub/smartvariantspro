@@ -3,6 +3,7 @@
     "smart_variants_pro_widget": "Smart Variants Pro Widget"
   },
   "headers": {
+    "buy_controls": "Buy controls",
     "layout": "Layout",
     "container": "Container",
     "controls": "Controls",
@@ -10,9 +11,9 @@
   },
   "labels": {
     "heading": "Heading",
-    "button_label": "Add to cart button label",
-    "show_price": "Show price",
-    "show_availability": "Show availability",
+    "show_add_to_cart": "Add to cart button",
+    "button_label": "Add to cart button text",
+    "show_quantity": "Quantity selector",
     "alignment": "Alignment",
     "control_size": "Control size",
     "text_scale": "Text size",
@@ -32,6 +33,8 @@
     "gallery_image_selector": "Product image selector"
   },
   "info": {
+    "buy_controls": "This theme-editor choice wins over the app's Customization page. 'Use app setting' follows the app.",
+    "button_label": "Leave blank to use the app's Settings value.",
     "max_width": "Set to 0 for full width.",
     "custom_css": "Paste CSS to fine-tune the widget. Target the widget's classes (e.g. .pv-option__value) or scope to this block with #pv-block-…",
     "gallery_image_selector": "CSS selector for your theme's main product image, swapped when a variant with its own image is selected. Leave blank to disable."
@@ -41,6 +44,11 @@
       "left": "Left",
       "center": "Center",
       "right": "Right"
+    },
+    "override": {
+      "default": "Use app setting",
+      "show": "Show",
+      "hide": "Hide"
     }
   }
 }

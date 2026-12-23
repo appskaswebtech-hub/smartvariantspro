@@ -31,6 +31,10 @@ scopes = "read_locations,read_publications,write_inventory,write_metaobject_defi
 [auth]
 redirect_urls = [ "https://smartvariants.kaswebtechsolutions.com/api/auth" ]
 
+[network_access]
+allowed_navigation_hosts = []
+allowed_sources = [ "https://smartvariants.kaswebtechsolutions.com" ]
+
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
 name = "Demo Source Info"

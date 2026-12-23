@@ -27,8 +27,9 @@
   {%- assign pv_shop_content = pv_settings.option_swatch_content -%}
 
   {%- comment -%}
-    Only an explicit false hides these: the metafield predates both keys, so
-    nil has to keep meaning "show" for shops that haven't saved since.
+    Add-to-cart and quantity: start from the app (Customization metafield)
+    default — only an explicit false hides them, since nil means "show" for
+    shops that haven't saved since these keys existed.
   {%- endcomment -%}
   {%- assign pv_show_qty = true -%}
   {%- if pv_settings.show_quantity == false -%}
@@ -40,11 +41,31 @@
   {%- endif -%}
 
   {%- comment -%}
+    Theme editor takes preference: when the merchant explicitly picks Show or
+    Hide on the block, that wins; "Use app setting" (the default) defers to the
+    app metafield above.
+  {%- endcomment -%}
+  {%- if block.settings.show_quantity == 'show' -%}
+    {%- assign pv_show_qty = true -%}
+  {%- elsif block.settings.show_quantity == 'hide' -%}
+    {%- assign pv_show_qty = false -%}
+  {%- endif -%}
+  {%- if block.settings.show_add_to_cart == 'show' -%}
+    {%- assign pv_show_atc = true -%}
+  {%- elsif block.settings.show_add_to_cart == 'hide' -%}
+    {%- assign pv_show_atc = false -%}
+  {%- endif -%}
+
+  {%- comment -%}
     Label / price / availability are controlled store-wide from the app's
     Settings page (published to this metafield), not the theme editor. Same
     nil-safe rule: only an explicit false hides price/availability.
   {%- endcomment -%}
   {%- assign pv_button_label = pv_settings.add_to_cart_label | default: 'Add to cart' -%}
+  {%- comment -%} Theme editor takes preference; blank falls back to the app. {%- endcomment -%}
+  {%- if block.settings.button_label != blank -%}
+    {%- assign pv_button_label = block.settings.button_label -%}
+  {%- endif -%}
   {%- assign pv_show_price = true -%}
   {%- if pv_settings.show_price == false -%}
     {%- assign pv_show_price = false -%}
@@ -100,7 +121,7 @@
     class="pv-variant-selector pv-layout--{{ pv_layout }} pv-align--{{ block.settings.alignment }}"
     data-pv-root
     {% unless pv_show_atc %}data-pv-sync-theme-form{% endunless %}
-    data-pv-default-image="{{ product.featured_image | image_url: width: 1200 }}"
+    {% if product.featured_image %}data-pv-default-image="{{ product.featured_image | image_url: width: 1200 }}"{% endif %}
     {% if block.settings.gallery_image_selector != blank %}data-pv-gallery-selector="{{ block.settings.gallery_image_selector | escape }}"{% endif %}
     style="{{ pv_style }}"
     {{ block.shopify_attributes }}
@@ -278,7 +299,7 @@
               "options": {{ variant.options | json }},
               "available": {{ variant.available }},
               "price": {{ variant.price | money | json }},
-              "image": {{ variant.image | image_url: width: 1200 | json }}
+              "image": {% if variant.image %}{{ variant.image | image_url: width: 1200 | json }}{% else %}""{% endif %}
             }{%- unless forloop.last -%},{%- endunless -%}
           {%- endfor -%}
         ]
@@ -311,6 +332,40 @@
       "id": "heading",
       "label": "t:labels.heading",
       "default": "Choose your options"
+    },
+    {
+      "type": "header",
+      "content": "t:headers.buy_controls"
+    },
+    {
+      "type": "select",
+      "id": "show_add_to_cart",
+      "label": "t:labels.show_add_to_cart",
+      "info": "t:info.buy_controls",
+      "options": [
+        { "value": "default", "label": "t:options.override.default" },
+        { "value": "show", "label": "t:options.override.show" },
+        { "value": "hide", "label": "t:options.override.hide" }
+      ],
+      "default": "default"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:labels.button_label",
+      "info": "t:info.button_label"
+    },
+    {
+      "type": "select",
+      "id": "show_quantity",
+      "label": "t:labels.show_quantity",
+      "info": "t:info.buy_controls",
+      "options": [
+        { "value": "default", "label": "t:options.override.default" },
+        { "value": "show", "label": "t:options.override.show" },
+        { "value": "hide", "label": "t:options.override.hide" }
+      ],
+      "default": "default"
     },
     {
       "type": "header",

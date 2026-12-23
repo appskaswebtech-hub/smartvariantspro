@@ -1,12 +1,22 @@
 (function () {
   function initRoot(root) {
+    if (root.dataset.pvInit === "1") return; // guard against double-init
+    root.dataset.pvInit = "1";
+
     var dataEl = root.querySelector("[data-pv-variants]");
-    if (!dataEl) return;
+    if (!dataEl) {
+      // eslint-disable-next-line no-console
+      console.warn("[SmartVariants] variants data element not found");
+      return;
+    }
 
     var variants;
     try {
       variants = JSON.parse(dataEl.textContent);
     } catch (e) {
+      // Surface the problem instead of silently disabling the widget.
+      // eslint-disable-next-line no-console
+      console.warn("[SmartVariants] could not parse variants JSON", e);
       return;
     }
 
@@ -15,9 +25,6 @@
     var availabilityEl = root.querySelector("[data-pv-availability]");
     var submitBtn = root.querySelector("[data-pv-submit]");
     var submitText = root.querySelector("[data-pv-submit-text]");
-    var inputs = Array.prototype.slice.call(
-      root.querySelectorAll("[data-pv-option-input]")
-    );
 
     var buttonLabel =
       (submitBtn && submitBtn.getAttribute("data-pv-button-label")) ||
@@ -39,24 +46,26 @@
       img.src = url;
     }
 
-    // Set when the merchant hides our Add to cart, meaning the theme's button
-    // is doing the work -- so it has to be told which variant was picked here,
-    // or it would submit whatever its own picker last had.
-    var syncsThemeForm = root.hasAttribute("data-pv-sync-theme-form");
-
+    // The theme renders its own product form (and often its own picker), and
+    // its buy buttons submit that form — so always keep it, and the ?variant=
+    // URL, in step with what's picked here. Harmless when the widget's own
+    // Add to cart is the one being used. Guarded so a throw can't take the
+    // option handlers down.
     function syncThemeForm(variantId) {
-      if (!syncsThemeForm) return;
+      try {
+        var forms = document.querySelectorAll('form[action*="/cart/add"]');
+        Array.prototype.forEach.call(forms, function (form) {
+          if (root.contains(form)) return; // never our own form
+          var input = form.querySelector('input[name="id"]');
+          if (!input) return;
+          input.value = variantId;
+          // Let the theme's own scripts react (price, buy buttons, etc.).
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      } catch (e) {
+        /* non-fatal */
+      }
 
-      var forms = document.querySelectorAll('form[action*="/cart/add"]');
-      Array.prototype.forEach.call(forms, function (form) {
-        if (root.contains(form)) return; // never our own form
-        var input = form.querySelector('input[name="id"]');
-        if (input) input.value = variantId;
-      });
-
-      // Keeps the URL shareable and themes that read ?variant= in step.
-      // Guarded: this file has no build step, and a throw here would take the
-      // option handlers down with it.
       try {
         if (window.history && window.history.replaceState && window.URL) {
           var url = new window.URL(window.location.href);
@@ -68,9 +77,12 @@
       }
     }
 
+    // Re-queried on every read so a theme that re-renders the section can't
+    // leave us pointing at stale/detached inputs.
     function getSelectedOptions() {
+      var inputs = root.querySelectorAll("[data-pv-option-input]");
       var groups = {};
-      inputs.forEach(function (input) {
+      Array.prototype.forEach.call(inputs, function (input) {
         var pos = input.getAttribute("data-pv-option-position");
         if (input.tagName === "SELECT") {
           groups[pos] = input.value;
@@ -83,7 +95,7 @@
           return Number(a) - Number(b);
         })
         .map(function (pos) {
-          return groups[pos];
+          return String(groups[pos]).trim();
         });
     }
 
@@ -93,7 +105,7 @@
           return false;
         }
         return variant.options.every(function (option, index) {
-          return option === selected[index];
+          return String(option).trim() === selected[index];
         });
       });
     }
@@ -123,9 +135,13 @@
       }
     }
 
-    inputs.forEach(function (input) {
-      input.addEventListener("change", update);
-    });
+    // Delegated on the root so it fires for every option control, including
+    // ones added after load, for radios/checkboxes and selects alike.
+    function onOptionEvent(e) {
+      if (e.target && e.target.closest("[data-pv-option-input]")) update();
+    }
+    root.addEventListener("change", onOptionEvent);
+    root.addEventListener("input", onOptionEvent);
 
     update();
   }
@@ -140,4 +156,8 @@
   } else {
     init();
   }
+
+  // Re-init when the theme editor re-renders a section (and defensively when
+  // themes lazy-render the product section on the live storefront).
+  document.addEventListener("shopify:section:load", init);
 })();
